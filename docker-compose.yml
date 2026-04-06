@@ -1,0 +1,56 @@
+services:
+  auth-service:
+    build: ./services/auth-service
+    ports:
+      - "8081:8081"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+
+  agent-service:
+    build: ./services/agent-service
+    ports:
+      - "8082:8082"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      AUTH_SERVICE_URL: http://auth-service:8081
+      CHAT_SERVICE_URL: http://chat-service:8083
+    depends_on:
+      - auth-service
+
+  chat-service:
+    build: ./services/chat-service
+    ports:
+      - "8083:8083"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      AUTH_SERVICE_URL: http://auth-service:8081
+      AGENT_SERVICE_URL: http://agent-service:8082
+    depends_on:
+      - auth-service
+      - agent-service
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3100:3000"
+    env_file:
+      - .env
+    environment:
+      NEXT_PUBLIC_AUTH_URL: http://localhost:8081
+      NEXT_PUBLIC_AGENT_URL: http://localhost:8082
+      NEXT_PUBLIC_CHAT_URL: http://localhost:8083
+    depends_on:
+      - auth-service
+      - agent-service
+      - chat-service

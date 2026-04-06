@@ -1,0 +1,63 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FormEvent, useState } from "react";
+
+import { Toast } from "@/components/toast";
+import { API, requestJson } from "@/lib/api";
+
+type AuthData = { token: string };
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+
+    try {
+      const data = await requestJson<AuthData>(`${API.auth}/auth/login`, {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+
+      localStorage.setItem("token", data.token);
+      setToast({ message: "Logged in", type: "success" });
+      router.push("/dashboard");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Login failed";
+      setToast({ message, type: "error" });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="form-wrap card">
+      <h1>Login</h1>
+      <p className="small">Sign in to manage your AI agents.</p>
+      <form onSubmit={onSubmit} className="grid" style={{ marginTop: 14 }}>
+        <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <button className="btn-primary" disabled={loading}>
+          {loading ? "Signing in..." : "Login"}
+        </button>
+      </form>
+      <p className="small" style={{ marginTop: 12 }}>
+        No account? <Link href="/signup">Create one</Link>
+      </p>
+      {toast ? <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} /> : null}
+    </main>
+  );
+}
